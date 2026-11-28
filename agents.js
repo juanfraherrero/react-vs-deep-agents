@@ -1,6 +1,38 @@
 import { initChatModel, createAgent, tool, todoListMiddleware } from "langchain";
 import { createDeepAgent } from "deepagents";
 import { z } from "zod";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+
+// Gemini accepts only an OpenAPI subset of JSON Schema. deepagents' built-in `grep` tool uses
+// `type: [x, "null"]`, `anyOf` with null and `exclusiveMinimum`, so rewrite those before sending.
+const DROP = new Set(["exclusiveMinimum", "exclusiveMaximum", "$schema", "additionalProperties"]);
+function geminiSchema(s) {
+  if (Array.isArray(s)) return s.map(geminiSchema);
+  if (!s || typeof s !== "object") return s;
+  const out = {};
+  for (const [k, v] of Object.entries(s)) if (!DROP.has(k)) out[k] = geminiSchema(v);
+  if (Array.isArray(out.type)) {
+    const t = out.type.filter((x) => x !== "null");
+    if (t.length < out.type.length) out.nullable = true;
+    out.type = t[0];
+  }
+  const alt = out.anyOf ?? out.oneOf;
+  if (alt) {
+    const nonNull = alt.filter((x) => x.type !== "null");
+    if (nonNull.length === 1) {
+      delete out.anyOf; delete out.oneOf;
+      Object.assign(out, nonNull[0]);
+      if (nonNull.length < alt.length) out.nullable = true;
+    }
+  }
+  return out;
+}
+const origParams = ChatGoogleGenerativeAI.prototype.invocationParams;
+ChatGoogleGenerativeAI.prototype.invocationParams = function (options) {
+  const p = origParams.call(this, options);
+  for (const t of p.tools ?? []) for (const d of t.functionDeclarations ?? []) if (d.parameters) d.parameters = geminiSchema(d.parameters);
+  return p;
+};
 
 export const MODEL = process.env.MODEL || "google-genai:gemini-3.8-flash";
 

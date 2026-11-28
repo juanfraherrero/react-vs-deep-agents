@@ -22,7 +22,7 @@ export class Tracer extends BaseCallbackHandler {
     const sys = msgs.filter((m) => role(m) === "system").map((m) => text(m.content)).join("\n\n");
     if (sys && sys !== this.lastSystem) { this.lastSystem = sys; this.emit("system_prompt", { text: sys }); }
     const inv = extraParams?.invocation_params ?? {};
-    const tools = (inv.tools ?? extraParams?.options?.tools ?? []).map(toolName).filter(Boolean);
+    const tools = (inv.tools ?? extraParams?.options?.tools ?? []).flatMap((t) => t.functionDeclarations ?? [t]).map(toolName).filter(Boolean);
     this.llmCalls++;
     this.emit("llm_start", {
       messages: msgs.map((m) => ({ role: role(m), content: m.content, ...(m.tool_calls?.length ? { tool_calls: m.tool_calls } : {}) })),
@@ -45,9 +45,9 @@ export class Tracer extends BaseCallbackHandler {
     if (r) this.emit("reasoning", { text: r });
   }
 
-  handleToolStart(tool, input, runId) {
+  handleToolStart(tool, input, runId, _parent, _tags, _meta, runName) {
     this.toolCalls++;
-    const name = tool?.name ?? tool?.id?.at(-1) ?? "tool";
+    const name = runName ?? tool?.kwargs?.name ?? tool?.name ?? "tool";
     this.toolNames.set(runId, name);
     let parsed = input;
     try { parsed = JSON.parse(input); } catch {}
