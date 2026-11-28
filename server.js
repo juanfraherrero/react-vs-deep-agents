@@ -30,7 +30,8 @@ async function handleRun(req, res) {
   };
 
   let agents = {}, agentsError;
-  if (!process.env.ANTHROPIC_API_KEY) agentsError = "ANTHROPIC_API_KEY is not set";
+  const keyVar = { "google-genai": "GOOGLE_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" }[MODEL.split(":")[0]];
+  if (keyVar && !process.env[keyVar]) agentsError = `${keyVar} is not set`;
   else try { agents = await buildAgents(); } catch (e) { agentsError = `Failed to build agents: ${e.message}`; }
 
   const runOne = async (name) => {

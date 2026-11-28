@@ -2,7 +2,7 @@ import { initChatModel, createAgent, tool, todoListMiddleware } from "langchain"
 import { createDeepAgent } from "deepagents";
 import { z } from "zod";
 
-export const MODEL = process.env.MODEL || "anthropic:claude-sonnet-5-5";
+export const MODEL = process.env.MODEL || "google-genai:gemini-3.8-flash";
 
 const NOTES = [
   { id: 1, title: "Seminar schedule", text: "The agents seminar runs Fridays at 10:00 in room B2." },
