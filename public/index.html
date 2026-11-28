@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReAct vs Deep Agent</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#1c2128;--mut:#6b7380;--card:#fff;--bd:#d9dde3;--rea:#b7791f;--err:#c62828;--fin:#1b7f4b;--code:#eef0f3}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--fg:#e4e7ec;--mut:#8b93a1;--card:#1d2128;--bd:#323843;--rea:#e0b04a;--err:#ff6b6b;--fin:#4cc789;--code:#13161b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+header b{margin-right:auto}button,select,input[type=text]{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}label.up{cursor:pointer;border:1px solid var(--bd);border-radius:6px;padding:4px 8px;background:var(--card)}
+#home{flex:1;display:flex;align-items:center;justify-content:center}#home input,#bar input{width:min(640px,90vw);padding:12px 16px;font-size:16px;border-radius:24px}
+#view{display:none;flex:1;min-height:0;flex-direction:column}.split #view{display:flex}.split #home{display:none}
+#msg{padding:8px 12px;font-weight:600;border-bottom:1px solid var(--bd)}
+#cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+.col{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--bd)}.col:last-child{border:0}
+.ch{padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--card)}.ch h2{margin:0 0 4px;font-size:15px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12px}.stats b{color:var(--fg)}
+.tl{flex:1;overflow:auto;padding:8px 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--c,var(--bd));border-radius:6px;padding:5px 8px;margin-bottom:6px}
+.card>.h,.card summary{display:flex;gap:8px;align-items:baseline}.card summary{cursor:pointer}
+.ty{font-weight:600;color:var(--c,var(--fg));font-size:12px;text-transform:uppercase}.tm{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
+pre{margin:4px 0 0;padding:6px;background:var(--code);border-radius:4px;white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
+.t-system_prompt{--c:#8e7cc3}.t-llm_start{--c:#5b8def}.t-llm_end{--c:#3aa0b8}.t-reasoning{--c:var(--rea);background:color-mix(in srgb,var(--rea) 12%,var(--card))}
+.t-tool_start,.t-tool_end{--c:#d9822b}.t-state{--c:#7a8a3a}.t-final{--c:var(--fin);border-width:2px 2px 2px 6px}.t-final .body{font-size:15px;white-space:pre-wrap}.t-error{--c:var(--err)}
+.sub{color:var(--mut);font-size:12px}.todo{margin:2px 0;padding-left:4px}
+#bar{padding:8px 12px;border-top:1px solid var(--bd);display:flex;justify-content:center}
+@media(max-width:800px){#cols{grid-template-columns:1fr;overflow:auto}.col{min-height:60vh}}
+</style></head><body>
+<header><b>ReAct vs Deep Agent</b>
+ <span>Traces:</span><select id="traces"><option value="">(saved runs)</option></select>
+ <button id="dl">Download</button><label class="up">Upload trace<input id="up" type="file" accept=".json" hidden></label></header>
+<div id="home"><input id="in0" type="text" placeholder="Ask something and press Enter..." autofocus></div>
+<div id="view"><div id="msg"></div><div id="cols"></div>
+ <div id="bar"><input id="in1" type="text" placeholder="New message (Enter)..."></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const AGENTS=[["react","ReAct agent"],["deep","Deep agent"]];
+let cur=null, cols={}, t0=0, busy=false;
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+const pretty=v=>typeof v==="string"?v:JSON.stringify(v,null,2);
+const pre=v=>el("pre",null,pretty(v));
+function details(label,body){const d=el("details");d.append(el("summary",null,label),body);return d}
+// long values collapse into <details>, short ones show inline
+function maybeFold(label,v){const s=pretty(v);return s.length>300?details(label+" ("+s.length+" chars)",pre(s)):pre(s)}
+
+function reset(message){
+  document.body.classList.add("split");$("msg").textContent=message;
+  const c=$("cols");c.textContent="";cols={};t0=0;
+  for(const [k,name] of AGENTS){
+    const col=el("div","col"),ch=el("div","ch"),tl=el("div","tl"),st=el("div","stats");
+    ch.append(el("h2",null,name),st);col.append(ch,tl);c.append(col);cols[k]={tl,st};setStats(k,null);
+  }
+}
+function setStats(k,d){
+  const st=cols[k].st;st.textContent="";
+  const f=(l,v)=>{const s=el("span",null,l+" ");s.append(el("b",null,v));st.append(s)};
+  f("duration",d?(d.durationMs/1000).toFixed(1)+"s":"...");f("LLM calls",d?d.llmCalls:"...");
+  f("tool calls",d?d.toolCalls:"...");f("tokens",d?(typeof d.tokens==="object"?JSON.stringify(d.tokens):d.tokens):"...");
+}
+function render(ev){
+  const c=cols[ev.agent];if(!c)return;
+  if(!t0)t0=ev.ts;
+  if(ev.type==="done"){setStats(ev.agent,ev.data);return}
+  const d=ev.data||{},card=el("div","card t-"+ev.type);
+  const meta=`#${ev.seq} +${ev.ts-t0}ms`;
+  const head=(label,extra)=>{const h=el("div","h");h.append(el("span","ty",label));if(extra)h.append(el("span","sub",extra));h.append(el("span","tm",meta));return h};
+  switch(ev.type){
+    case"system_prompt":{const dt=el("details"),s=el("summary");s.append(...head("system_prompt",(d.text||"").length+" chars").childNodes);dt.append(s,pre(d.text||""));card.append(dt);break}
+    case"llm_start":{const m=d.messages||[],dt=el("details"),s=el("summary");
+      s.append(...head("llm_start",m.length+" msgs | tools: "+((d.tools||[]).join(", ")||"none")).childNodes);dt.append(s);
+      for(const x of m)dt.append(details(x.role+" ("+pretty(x.content).length+" chars)",pre(x.content)));
+      card.append(dt);break}
+    case"llm_end":{const tc=d.tool_calls||[];card.append(head("llm_end",tc.length?"-> "+tc.map(t=>t.name).join(", "):"no tool calls"));
+      if(d.content)card.append(maybeFold("content",d.content));if(tc.length)card.append(maybeFold("tool_calls",tc));
+      if(d.usage)card.append(el("div","sub","usage "+JSON.stringify(d.usage)));break}
+    case"reasoning":card.append(head("reasoning"),el("div",null,d.text||""));break;
+    case"tool_start":card.append(head("tool_start",d.name),maybeFold("input",d.input));break;
+    case"tool_end":card.append(head("tool_end",d.name),maybeFold("output",d.output));break;
+    case"state":{card.append(head("state"));
+      for(const t of d.todos||[]){const s=t.status||(t.done?"completed":"pending");
+        card.append(el("div","todo",(s==="completed"?"[x] ":s==="in_progress"?"[~] ":"[ ] ")+(t.content||t.text||t.title||pretty(t))))}
+      if(d.files){const f=Array.isArray(d.files)?d.files:Object.keys(d.files);card.append(el("div","sub","files: "+(f.join(", ")||"none")))}break}
+    case"final":card.append(head("final"),el("div","body",d.content||""));break;
+    case"error":card.append(head("error"),el("div",null,d.message||pretty(d)));break;
+    default:card.append(head(ev.type),pre(d));
+  }
+  const near=c.tl.scrollHeight-c.tl.scrollTop-c.tl.clientHeight<80;
+  c.tl.append(card);if(near)c.tl.scrollTop=c.tl.scrollHeight;
+}
+function load(trace){
+  cur={runId:trace.runId,message:trace.message,model:trace.model,startedAt:trace.startedAt,events:[]};
+  reset(trace.message||"");for(const e of trace.events||[]){cur.events.push(e);render(e)}
+}
+async function run(message){
+  if(busy||!message.trim())return;busy=true;
+  cur={runId:null,message,startedAt:Date.now(),events:[]};reset(message);
+  try{
+    const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+    if(!r.ok||!r.body)throw new Error("HTTP "+r.status);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.search(/\r?\n\r?\n/))>=0){const blk=buf.slice(0,i);buf=buf.slice(i).replace(/^\r?\n\r?\n/,"");handle(blk)}}
+    if(buf.trim())handle(buf);
+  }catch(e){const ev={runId:cur.runId,agent:"react",seq:-1,ts:t0||Date.now(),type:"error",data:{message:String(e)}};cur.events.push(ev);render(ev)}
+  busy=false;loadList();
+}
+function handle(blk){
+  const data=blk.split(/\r?\n/).filter(l=>l.startsWith("data:")).map(l=>l.slice(5).replace(/^ /,"")).join("\n");
+  if(!data)return;let ev;try{ev=JSON.parse(data)}catch{return}
+  if(!cur.runId)cur.runId=ev.runId;cur.events.push(ev);render(ev);
+}
+async function loadList(){
+  try{const l=await (await fetch("/api/traces")).json();const s=$("traces");s.length=1;
+    for(const t of l){const o=el("option",null,new Date(t.startedAt).toLocaleString()+" | "+(t.message||"").slice(0,50));o.value=t.runId;s.append(o)}}catch{}
+}
+$("traces").onchange=async e=>{if(!e.target.value)return;
+  try{const r=await fetch("/api/traces/"+encodeURIComponent(e.target.value));if(!r.ok)throw 0;load(await r.json())}catch{alert("Could not load trace")}};
+$("dl").onclick=()=>{if(!cur)return;
+  const t={runId:cur.runId,message:cur.message,model:cur.model,startedAt:cur.startedAt,events:cur.events};
+  const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:"application/json"}));
+  a.download=(cur.runId||"trace")+".json";a.click();URL.revokeObjectURL(a.href)};
+$("up").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const t=JSON.parse(await f.text());if(!Array.isArray(t.events))throw 0;load(t)}catch{alert("Invalid trace file")}};
+for(const id of["in0","in1"])$(id).addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.isComposing){const v=e.target.value;e.target.value="";run(v)}});
+loadList();
+</script></body></html>
