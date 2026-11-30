@@ -11,13 +11,20 @@ Each SSE `data:` line is one JSON TraceEvent:
 - system_prompt: { text }            the system prompt actually sent to the model
 - tool_defs:     { tools: [schema] } tool definitions sent to the model (emitted when they change)
 - llm_start:     { id, messages: [{role, content, tool_calls?, name?}], tools: [names], toolChars: {name: chars} }   full context window sent
-- llm_end:       { id, content, tool_calls: [{name,args}], usage }
+- llm_end:       { id, content, tool_calls: [{name, args, id}], usage }   (id = the model's tool-call id)
 - reasoning:     { text }            thinking blocks / text emitted before tool calls
                                      (derived from the llm_end just before it; the UI shows it inside that LLM card)
-- tool_start:    { id, name, input } tool_end: { id, name, output }   (id pairs start/end; parallel calls)
+- tool_start:    { id, name, input, callId? } tool_end: { id, name, output }
+                                     (id pairs start/end; callId = the model's tool-call id)
 - state:         { todos?, files? }  deep agent planning/virtual-FS state (deep only)
 - final:         { content }         error: { message, id? }  (id set for tool and LLM errors)
-- done:          { durationMs, llmCalls, toolCalls, tokens }  (one per agent)
+- done:          { durationMs, llmCalls, toolCalls, tokens }  (one per agent, subagents included)
+
+Subagents (deep agent): every event produced inside a subagent carries
+  data.sub = { name, taskCallId }
+taken from the run metadata deepagents sets (lc_agent_name, lc_subagent_tool_call_id).
+taskCallId matches the `callId` of the parent's `task` tool_start, and the `id` in the
+parent's llm_end tool_calls. Events without `sub` belong to the main agent.
 Stream ends after both agents emit `done`.
 
 Persistence: server writes traces/<runId>.json =

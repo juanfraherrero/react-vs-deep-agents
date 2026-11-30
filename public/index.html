@@ -41,6 +41,9 @@ pre{margin:4px 0 0;padding:6px;background:var(--code);border-radius:4px;white-sp
 .call{font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--code);border-radius:4px;padding:4px 6px;white-space:pre-wrap;word-break:break-word}.call b{color:#d9822b}
 .trun{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:baseline}.trun>.mono{font:12px ui-monospace,Menlo,monospace;color:#d9822b;white-space:nowrap}
 .trun.run .out{font-style:italic;color:var(--mut)}.trun.err>.mono,.trun.err .out{color:var(--err)}.out{min-width:0;overflow-wrap:anywhere}
+.subagent{margin:4px 0 2px;border:1px dashed #7a5bc0;border-radius:8px;padding:4px 6px;background:color-mix(in srgb,#7a5bc0 6%,var(--card))}
+.subagent>summary{display:flex;gap:6px;align-items:baseline;cursor:pointer;font-size:12.5px;padding:2px 0 4px}.subagent>summary .who{color:#7a5bc0;border-color:#7a5bc0}
+.subtl{display:flex;flex-direction:column}.subtl .turn{margin-bottom:6px}.subtl .row{grid-template-columns:104px minmax(0,1fr)}.subtl .lab{font-size:10.5px;letter-spacing:0}
 .mem{color:#7a5bc0}.fin{color:var(--fin);font-weight:600}.bad{color:var(--err)}.todo{font-size:12.5px;padding-left:4px}
 @media(prefers-color-scheme:dark){.mem{color:#a98ce8}}
 .q{margin-left:6px;width:18px;height:18px;padding:0;border-radius:50%;font-size:11px;line-height:16px;color:var(--mut);flex:none}
@@ -78,18 +81,34 @@ function reset(message){
   for(const [k,name] of AGENTS){
     const col=el("div","col"),ch=el("div","ch"),tl=el("div","tl"),st=el("div","stats");
     ch.append(el("h2",null,name),st);col.append(ch,tl);c.append(col);
-    cols[k]={key:k,ch,tl,st,turns:[],cur:null,byId:new Map(),tools:new Map(),legacy:[],prevKeys:null,prevSys:null,prevTools:null,toolDefs:null,info:{},done:null};
+    cols[k]={key:k,ch,tl,st,main:newScope(tl),subs:new Map(),taskLines:new Map(),byId:new Map(),tools:new Map(),legacy:[],info:{},done:null};
     setStats(k,null);
   }
 }
+// A scope is one agent's own loop: the main agent, or one subagent started by a `task` call.
+function newScope(tl,sub){return {tl,sub,turns:[],cur:null,prevKeys:null,prevSys:null,prevTools:null,toolDefs:null,tin:0,tout:0}}
 function setStats(k,d){
   const c=cols[k];if(d!==undefined)c.done=d;d=c.done;const st=c.st,i=c.info;st.textContent="";
   const f=(l,v)=>{const s=el("span",null,l+" ");s.append(el("b",null,v));st.append(s)};
-  f("duration",d?(d.durationMs/1000).toFixed(1)+"s":"...");f("turns",c.turns.length||"...");
+  f("duration",d?(d.durationMs/1000).toFixed(1)+"s":"...");f("turns",c.main.turns.length||"...");
   f("tool calls",d?d.toolCalls:"...");
   if(d&&typeof d.tokens==="object")f("tokens",d.tokens.input+" in / "+d.tokens.output+" out");else f("tokens",d?d.tokens:"...");
+  if(c.subs.size){const S=[...c.subs.values()];
+    f("subagents",S.length+" · "+S.reduce((a,x)=>a+x.turns.length,0)+" turns · "+S.reduce((a,x)=>a+x.tin,0)+" tokens in")}
   if(i.tools!=null)f("tools available",i.tools);if(i.sys!=null)f("system prompt",kc(i.sys));
 }
+// Scope for an event: events tagged with data.sub belong to the subagent started by that task call.
+function scopeFor(c,d){
+  if(!d.sub)return c.main;
+  let S=c.subs.get(d.sub.taskCallId);if(S)return S;
+  const blk=el("details","subagent"),sm=el("summary"),body=el("div","subtl");blk.open=true;
+  sm.append(el("span","who","subagent · "+d.sub.name),el("span","pv sub","started by this task call · own context"),qbtn("subagent",blk));
+  blk.append(sm,body);S=newScope(body,d.sub);S.sum=sm.querySelector(".pv");
+  const line=c.taskLines.get(d.sub.taskCallId);if(line)line.r.after(blk);else c.tl.append(blk);
+  c.subs.set(d.sub.taskCallId,S);return S;
+}
+function subSummary(c,S){if(!S.sub)return;
+  S.sum.textContent=S.turns.length+" turn"+(S.turns.length>1?"s":"")+" · "+S.tin+" tokens in / "+S.tout+" out · own context, only its report goes back";setStats(c.key)}
 // chars -> rough token estimate (chars/4); usage.input_tokens is the real total
 const kc=n=>(n>=1000?(n/1000).toFixed(1)+"k":n)+" chars (≈"+Math.round(n/4)+" tok)";
 const textOf=v=>typeof v==="string"?v:Array.isArray(v)?v.filter(b=>b&&b.type==="text").map(b=>b.text).join(""):"";
@@ -122,25 +141,25 @@ function row(T,cls,label,small,key){
   const r=el("div","row "+cls),lab=el("div","lab"),b=el("div","body");
   lab.append(el("span",null,label),el("small",null,small),qbtn(key,b));r.append(lab,b);T.el.append(r);return {r,b};
 }
-function newTurn(c,ev){
-  const n=c.turns.length+1,T={n,ts:ev.ts,el:el("div","turn run"),toolCount:0,shown:""};
+function newTurn(c,S,ev){
+  const n=S.turns.length+1,T={n,ts:ev.ts,el:el("div","turn run"),toolCount:0,shown:""};
   const hd=el("div","thd");T.meta=el("span","sub","waiting for the model…");
   hd.append(el("span","tn","Turn "+n),T.meta,el("span","tm","+"+(ev.ts-t0)+"ms"),qbtn("turn",hd));T.el.append(hd);
   T.sent=row(T,"r-send","↑ Sent","to LLM server","sent");
   T.recv=row(T,"r-recv","↓ Received","from LLM server","received");
   T.local=row(T,"r-local","⚙ Local","harness, no network","local");
   T.recv.b.append(el("div","same","waiting for the reply…"));
-  c.turns.push(T);c.cur=T;if(ev.data?.id)c.byId.set(ev.data.id,T);
-  const near=c.tl.scrollHeight-c.tl.scrollTop-c.tl.clientHeight<80;c.tl.append(T.el);if(near)c.tl.scrollTop=c.tl.scrollHeight;
+  S.turns.push(T);S.cur=T;T.scope=S;if(ev.data?.id)c.byId.set(ev.data.id,T);
+  const near=c.tl.scrollHeight-c.tl.scrollTop-c.tl.clientHeight<80;S.tl.append(T.el);if(near)c.tl.scrollTop=c.tl.scrollHeight;
   return T;
 }
 // ↑ Sent: full context on turn 1; afterwards only what changed, the rest folded under "same as turn N-1"
-function fillSent(c,T,d){
+function fillSent(c,S,T,d){
   const m=d.messages||[],sys=m.filter(x=>x.role==="system"),conv=m.filter(x=>x.role!=="system");
   const sysText=sys.map(x=>textOf(x.content)||pretty(x.content)).join("\n\n"),names=d.tools||[];
   const sc=sysText.length,mc=conv.reduce((a,x)=>a+msgChars(x),0);
   const tc=d.toolChars?Object.values(d.toolChars).reduce((a,b)=>a+b,0):null;
-  const keys=conv.map(msgKey),prev=c.prevKeys;let same=0;
+  const keys=conv.map(msgKey),prev=S.prevKeys;let same=0;
   if(prev)while(same<prev.length&&same<keys.length&&prev[same]===keys[same])same++;
   const b=T.sent.b,bar=el("div","ctx"),leg=el("div","sub");
   for(const [cls,n] of [["k-sys",sc],["k-tools",tc||0],["k-msgs",mc]]){const i=el("i",cls);i.style.flex=String(n);bar.append(i)}
@@ -149,23 +168,23 @@ function fillSent(c,T,d){
   b.append(bar,leg);
   const sysI=o=>item("system",sysText.split("\n")[0],sysText,{...o,size:sc+" ch"});
   if(!prev){
-    b.append(sysI(),toolsItem(c,names,tc));for(const x of conv)b.append(msgItem(x));
+    b.append(sysI(),toolsItem(S,names,tc));for(const x of conv)b.append(msgItem(x));
   }else{
-    const sysChg=sysText!==c.prevSys,toolsChg=names.join()!==c.prevTools,rewritten=same<prev.length;
+    const sysChg=sysText!==S.prevSys,toolsChg=names.join()!==S.prevTools,rewritten=same<prev.length;
     const kept=[];if(!sysChg)kept.push("system prompt");if(!toolsChg)kept.push(names.length+" tool schemas");if(same)kept.push(same+" earlier message"+(same>1?"s":""));
     if(kept.length){const d2=el("details","item"),s2=el("summary");s2.append(el("span","pv same","Same as turn "+(T.n-1)+": "+kept.join(", ")));d2.append(s2);
       const inner=el("div",null);inner.style.cssText="display:flex;flex-direction:column;gap:4px;margin:4px 0 0 14px";
-      if(!sysChg)inner.append(sysI());if(!toolsChg)inner.append(toolsItem(c,names,tc));conv.slice(0,same).forEach(x=>inner.append(msgItem(x)));
+      if(!sysChg)inner.append(sysI());if(!toolsChg)inner.append(toolsItem(S,names,tc));conv.slice(0,same).forEach(x=>inner.append(msgItem(x)));
       d2.append(inner);b.append(d2)}
     if(sysChg)b.append(sysI({tag:"CHANGED",tagCls:"chg"}));
-    if(toolsChg)b.append(toolsItem(c,names,tc,{tag:"CHANGED",tagCls:"chg"}));
+    if(toolsChg)b.append(toolsItem(S,names,tc,{tag:"CHANGED",tagCls:"chg"}));
     if(rewritten)b.append(el("div","bad","Earlier messages were rewritten (kept "+same+" of "+prev.length+")"));
     for(const x of conv.slice(same))b.append(msgItem(x,{tag:"NEW",tagCls:"new"}));
-    const P=c.turns[T.n-2];
+    const P=S.turns[T.n-2];
     if(P&&P.toolCount)P.local.b.append(el("div","mem","↺ Reply and tool results kept in memory: "+(conv.length-same)+" new messages sent in turn "+T.n));
   }
-  c.prevKeys=keys;c.prevSys=sysText;c.prevTools=names.join();
-  c.info.tools=names.length;c.info.sys=sc;setStats(c.key);
+  S.prevKeys=keys;S.prevSys=sysText;S.prevTools=names.join();
+  if(!S.sub){c.info.tools=names.length;c.info.sys=sc}setStats(c.key);
 }
 // ↓ Received: the reply text once, then each tool call with its arguments
 function fillRecv(c,T,d,ev){
@@ -199,19 +218,21 @@ function findTool(c,d){
 function render(ev){
   const c=cols[ev.agent];if(!c)return null;
   if(!t0)t0=ev.ts;
-  const d=ev.data||{},T=c.cur;
+  const d=ev.data||{},S=scopeFor(c,d),T=S.cur;
   switch(ev.type){
     case"system_prompt":return null;                       // shown inside ↑ Sent
-    case"tool_defs":c.toolDefs=d.tools||[];return null;     // shown inside ↑ Sent (tools item)
-    case"llm_start":{const N=newTurn(c,ev);fillSent(c,N,d);return N.sent.r}
-    case"llm_end":{const X=(d.id&&c.byId.get(d.id))||T;return X?fillRecv(c,X,d,ev):null}
+    case"tool_defs":S.toolDefs=d.tools||[];return null;     // shown inside ↑ Sent (tools item)
+    case"llm_start":{const N=newTurn(c,S,ev);fillSent(c,S,N,d);subSummary(c,S);return N.sent.r}
+    case"llm_end":{const X=(d.id&&c.byId.get(d.id))||T;if(!X)return null;const r=fillRecv(c,X,d,ev);
+      const XS=X.scope||S;XS.tin+=d.usage?.input_tokens??0;XS.tout+=d.usage?.output_tokens??0;subSummary(c,XS);return r}
     case"reasoning":{if(!T)return null;const t=(d.text||"").replace(T.shown,"").trim();
       if(t)T.recv.b.prepend(item("thinking",t.replace(/\s+/g," "),t));return T.recv.r}
     case"tool_start":{if(!T)return null;const r=el("div","trun run"),out=el("div","out","running…");
       r.append(el("span","mono",d.name),out);T.local.b.append(r);
-      const x={r,out,name:d.name,ts:ev.ts};if(d.id)c.tools.set(d.id,x);else c.legacy.push(x);return r}
+      const x={r,out,name:d.name,ts:ev.ts};if(d.id)c.tools.set(d.id,x);else c.legacy.push(x);
+      if(d.callId)c.taskLines.set(d.callId,x);return r}
     case"tool_end":{const x=findTool(c,d);if(!x)return null;x.r.classList.remove("run");x.out.textContent="";
-      const o=String(d.output??"");x.out.append(o.length>160?item("output",o.replace(/\s+/g," "),o):el("span",null,"→ "+o),el("span","sub"," · "+(ev.ts-x.ts)+" ms"));
+      const o=String(d.output??"");x.out.append(o.length>160?item(x.name==="task"?"subagent report":"output",o.replace(/\s+/g," "),o):el("span",null,"→ "+o),el("span","sub"," · "+(ev.ts-x.ts)+" ms"));
       return x.r}
     case"error":{
       if(d.id&&c.byId.has(d.id)){const X=c.byId.get(d.id);X.el.classList.remove("run");X.meta.textContent="failed";
@@ -221,8 +242,8 @@ function render(ev){
     case"state":{const empty=!(d.todos?.length)&&!(d.files&&Object.keys(d.files).length);
       if(!T)return empty?null:standalone(c,ev,"state",stateBlock(d));
       const b=stateBlock(d);T.local.b.append(b);return b}
-    case"final":{const txt=d.content||"";
-      if(T&&txt===T.shown&&!T.toolCount){const f=el("div","fin","✓ This text is returned to you as the final answer.");T.local.b.append(f);return f}
+    case"final":{const M=c.main.cur,txt=d.content||"";
+      if(M&&txt===M.shown&&!M.toolCount){const f=el("div","fin","✓ This text is returned to you as the final answer.");M.local.b.append(f);return f}
       return standalone(c,ev,"final",el("div","body",txt))}
     case"done":setStats(ev.agent,ev.data);return c.ch;
     default:return standalone(c,ev,ev.type,pre(d));

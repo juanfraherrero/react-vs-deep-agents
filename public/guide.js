@@ -16,6 +16,8 @@ const FRAMES = {
     "Deep agent only. Memory the harness keeps besides the messages: the todo list (from write_todos) and the virtual filesystem (from write_file). [~] = in progress, [x] = done."],
   final: ["Final answer",
     "The reply had no tool calls, so its text is returned to you and the run ends."],
+  subagent: ["Subagent",
+    "Deep agent only. The model called the `task` tool, so the harness started a separate agent with its own, fresh context: its own system prompt, its own tools and only the task description as its message. Its turns are shown inside this block. The subagent's history never enters the main agent's context. Only its final report comes back, as the output of the `task` call. deepagents tags every run inside a subagent (lc_agent_name, lc_subagent_tool_call_id), which is how the viewer knows which events belong here."],
   error: ["Error", "Something failed outside a tool: a model call or the run itself."],
   done: ["Done (column header)",
     "End of this agent's run. The column header now shows the total duration, number of turns, tool calls and tokens. Compare the two headers to see the cost difference."],
