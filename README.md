@@ -75,9 +75,7 @@ A pretrained model only learns to continue text. It learns language and facts fr
 - **Supervised fine-tuning (SFT)** on example transcripts teaches the model the format: emit a call with valid JSON arguments, read the tool result in the next message, and stop when done.
 - **Reinforcement learning** on agentic tasks teaches it *when* to call a tool, which one, and how to recover from errors.
 
-A model can only use a harness well if its training covered that kind of protocol, and ideally that kind of harness. Models trained heavily inside one harness learn its conventions, such as when to write a todo list, how to edit files, or when to delegate to a subagent. deepagents' own default model is Claude Sonnet, and its prompts and tool descriptions are written with that kind of model in mind. In our runs Gemini Flash used the basic tools well. It **never** called `write_todos` and **never** called `write_file`, even when the task asked for a file (see results 6 and 7). Tools being *available* doesn't mean the model is trained to *use* them. Small or untuned models often ignore tools, misuse them, or produce badly formatted calls.
-
-The friction shows up even in plumbing: Gemini accepts only a subset of JSON Schema, so `agents.js` has to rewrite the schema of deepagents' `grep` tool before Gemini will accept it.
+A model can only use a harness well if its training covered that kind of protocol, and ideally that kind of harness. Models trained heavily inside one harness learn its conventions, such as when to write a todo list, how to edit files, or when to delegate to a subagent. deepagents' own default model is Claude Sonnet, and its prompts and tool descriptions are written with that kind of model in mind.
 
 ## Results
 
