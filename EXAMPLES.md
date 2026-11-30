@@ -1,6 +1,6 @@
 # Example prompts
 
-Prompts for comparing the **ReAct agent** and the **Deep agent** side by side. Paste one into the chat, then compare the two columns and the counters in each column header (duration, LLM calls, tool calls, tokens).
+Prompts for comparing the **ReAct agent** and the **Deep agent** side by side. Paste one into the chat, then compare the two columns and the counters in each column header (duration, turns, tool calls, tokens).
 
 Both agents have the same three tools:
 - `calculator`
@@ -9,7 +9,7 @@ Both agents have the same three tools:
 
 The deep agent also has its own tools for planning (`write_todos`), a virtual filesystem (`ls`, `read_file`, `write_file`, `edit_file`, `delete`, `glob`, `grep`) and subagents (`task`).
 
-The "Look for" lines say what each prompt is meant to show. They are expectations, not recorded results.
+The "Look for" lines say what each prompt is meant to show. They are expectations, not recorded results; see the Results section of the README for what actually happened.
 
 ## 1. Simple tool use
 
@@ -23,14 +23,14 @@ Look for: the same answer from both, but roughly 10× more input tokens on the D
 - `When is the seminar, and how many days from today until the next one? Use the tools.`
 - `Search the notes for grading, then calculate what I need on the final project to get 80 overall if my participation score is 90.`
 
-Look for: a `STATE` card with a todo list on the Deep side before it acts. ReAct should go straight to the tools.
+Look for: a todo list (harness state, under ⚙ Local) on the Deep side before it acts. ReAct should go straight to the tools.
 
 ## 3. Virtual filesystem (deep agent only)
 
 - `Search all the notes, write a summary of each one to /summary.md, then read the file back and tell me what's in it.`
 - `Create /plan.md with a 3-step study plan for the seminar, then edit step 2 to add "compare traces".`
 
-Look for: `write_file`, `read_file` and `edit_file` calls, and a list of files in the `STATE` cards. ReAct can't do this and should just answer in the chat.
+Look for: `write_file`, `read_file` and `edit_file` calls, and the list of files in the harness state under ⚙ Local. ReAct can't do this and should just answer in the chat.
 
 ## 4. Subagents (deep agent only)
 
