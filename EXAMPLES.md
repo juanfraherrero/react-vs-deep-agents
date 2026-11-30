@@ -36,7 +36,7 @@ Look for: `write_file`, `read_file` and `edit_file` calls, and the list of files
 
 - `Use a subagent to research what ReAct is from the notes and another to research deep agents, then compare them in a table.`
 
-Look for: `task` tool calls, which hand a job to a subagent with its own context. Check whether the subagents' model calls appear in the trace. If they don't, that's a gap in what the tracer can see.
+Look for: `task` tool calls, which hand a job to a subagent with its own context. Each subagent appears as a dashed block under its `task` call, with its own turns and token count. Compare the subagent's small starting context with the main agent's, and how many turns it takes.
 
 ## 5. Questions it can't answer
 

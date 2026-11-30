@@ -19,6 +19,8 @@ echo "GOOGLE_API_KEY=..." > .env      # or ANTHROPIC_API_KEY / OPENAI_API_KEY wi
 npm start                               # http://localhost:3000
 ```
 
+The `.env` in this repo is the author's, encrypted with [kis](https://github.com/juanfraherrero/keep-in-secret), so in your clone it's an unreadable binary file. The `echo` line above replaces it with your own key. Then run `git update-index --skip-worktree .env` so git ignores your copy and your key can't be committed by mistake.
+
 Type a question: both agents run it in parallel. Every run is saved to `traces/<id>.json` and can be reopened from the **Traces** menu.
 
 To look at the results below without running anything (or without an API key), click **Upload trace** and pick a file from [`results/`](results/). New to the viewer? Click **? Guide** for a step-by-step tour that uses an invented trace.
