@@ -232,6 +232,7 @@ function load(trace){
   exitGuide();
   cur={runId:trace.runId,message:trace.message,model:trace.model,startedAt:trace.startedAt,events:[]};
   reset(trace.message||"");for(const e of trace.events||[]){cur.events.push(e);render(e)}
+  for(const k in cols)cols[k].tl.scrollTop=0; // a saved run reads from the beginning
 }
 let ctl=null;
 async function run(message){
@@ -298,6 +299,8 @@ $("help").onclick=startGuide;$("help0").onclick=startGuide;
 document.addEventListener("keydown",e=>{if(!guide||e.target.tagName==="INPUT")return;
   if(e.key==="ArrowRight")step(guide.i+1);if(e.key==="ArrowLeft")step(guide.i-1);if(e.key==="Escape")newChat()});
 loadList();
-// Deep link: /#tour opens the guided tour, /#tour=12 jumps to step 12.
-{const m=location.hash.match(/^#tour(?:=(\d+))?$/);if(m){startGuide();if(m[1])step(+m[1]-1)}}
+// Deep links: /#tour opens the guided tour, /#tour=12 jumps to step 12, /#trace=<runId> opens a saved run.
+{const m=location.hash.match(/^#tour(?:=(\d+))?$/);if(m){startGuide();if(m[1])step(+m[1]-1)}
+ const t=location.hash.match(/^#trace=([\w-]+)$/);
+ if(t)fetch("/api/traces/"+t[1]).then(r=>{if(!r.ok)throw 0;return r.json()}).then(load).catch(()=>alert("Could not load trace "+t[1]))}
 </script></body></html>

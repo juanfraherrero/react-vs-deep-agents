@@ -8,6 +8,9 @@ The point is to make one idea visible: **the agent is the model plus the harness
 - **Deep agent**: `createDeepAgent` from [deepagents](https://github.com/langchain-ai/deepagentsjs) (v1.17.1), plus a todo-list middleware.
 - **Model**: Google `gemini-3.8-flash` for both (set `MODEL` to change it).
 
+![The same question run by both agents: three turns each, with the deep agent sending about 10× more context per turn](docs/screenshots/comparison.png)
+*The same question (result 2) in both harnesses. Both take 3 turns and make the same tool calls, but each deep-agent request is 3,400–3,800 input tokens against ReAct's 180–540. The orange part of each bar is tool schemas.*
+
 ## Run it
 
 ```bash
@@ -31,6 +34,11 @@ One column per agent. Each column is a list of **turns**. A turn is one trip aro
 | **⚙ Local** | your machine, no network | The harness runs the requested tools, records their outputs, updates its own state (deep agent: todos and virtual files) and adds everything to the message list for the next turn. If the reply had no tool calls, the loop ends and the reply is the final answer. |
 
 The header of each turn shows how long the server took and the real token counts. The column header shows the totals for the run.
+
+![Guided tour, step 1: the first request of the ReAct agent, with an explanation of the Sent row](docs/screenshots/guided-tour.png)
+*The **? Guide** tour walks through an invented run one step at a time and explains each row. Every row also has a **?** button with the same explanation.*
+
+You can link straight to a saved run with `http://localhost:3000/#trace=<runId>`, or to a tour step with `#tour=7`.
 
 ## What is a harness?
 
@@ -107,6 +115,9 @@ Seven prompts from [`EXAMPLES.md`](EXAMPLES.md), each run once through both agen
 - **More tools meant more exploring, not better answers.** On the question with no answer (5), the deep agent made 32 tool calls against ReAct's 13, using `grep`, `glob` and `ls` on a virtual filesystem that was empty. Same conclusion, 6× the cost.
 - **Neither harness helps when the tools don't fit the task.** `search_notes` only matches keywords and can't list every note. In prompt 6 both agents kept guessing keywords (42 and 68 calls). The deep agent never used the `write_file` tool the task asked for, and ran out of steps with no answer. ReAct at least answered and said what it couldn't do.
 - **Subagents isolate context, but they aren't free.** In prompt 7 each subagent started with a smaller context (about 1,800 tokens instead of about 3,400), which is the point of subagents. But the two of them made 35 LLM calls between them, and the run used 160× ReAct's input tokens. In the viewer, subagent calls appear as extra turns in the deep agent's column.
+
+![Subagent run: the deep agent starts two task calls; its next turn is the subagent's own small context](docs/screenshots/subagents.png)
+*Result 7. Turn 1 on the right asks for two `task` calls (subagents). "Turn 2" is really the first call of a subagent: a different system prompt, 10 tools instead of 12 and only its own task as the message. The viewer can't yet tell subagent calls apart from the main agent's, so it marks them as "CHANGED" and "history rewritten".*
 - **The deep agent never planned.** It has `write_todos` and a system prompt telling it to plan, but it didn't write a todo list in any run. The harness offers the behavior; whether the model uses it depends on how the model was trained (see above).
 
 ### Takeaway
