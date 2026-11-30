@@ -16,22 +16,52 @@ button{cursor:pointer}label.up{cursor:pointer;border:1px solid var(--bd);border-
 .ch{padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--card)}.ch h2{margin:0 0 4px;font-size:15px}
 .stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:12px}.stats b{color:var(--fg)}
 .tl{flex:1;overflow:auto;padding:8px 10px}
-.card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--c,var(--bd));border-radius:6px;padding:5px 8px;margin-bottom:6px}
-.card>.h,.card summary{display:flex;gap:8px;align-items:baseline}.card summary{cursor:pointer}
-.ty{font-weight:600;color:var(--c,var(--fg));font-size:12px;text-transform:uppercase}.tm{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--c,var(--bd));border-radius:6px;padding:5px 8px;margin-bottom:10px}
+.card>.h{display:flex;gap:8px;align-items:baseline}.ty{font-weight:600;color:var(--c,var(--fg));font-size:12px;text-transform:uppercase}
+.tm{margin-left:auto;color:var(--mut);font-size:11px;white-space:nowrap}
+.t-state{--c:#7a8a3a}.t-final{--c:var(--fin)}.t-final .body{white-space:pre-wrap}.t-error{--c:var(--err)}
 pre{margin:4px 0 0;padding:6px;background:var(--code);border-radius:4px;white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
-.t-system_prompt{--c:#8e7cc3}.t-llm_start{--c:#5b8def}.t-llm_end{--c:#3aa0b8}.t-reasoning{--c:var(--rea);background:color-mix(in srgb,var(--rea) 12%,var(--card))}
-.t-tool_start,.t-tool_end{--c:#d9822b}.t-state{--c:#7a8a3a}.t-final{--c:var(--fin);border-width:2px 2px 2px 6px}.t-final .body{font-size:15px;white-space:pre-wrap}.t-error{--c:var(--err)}
-.sub{color:var(--mut);font-size:12px}.todo{margin:2px 0;padding-left:4px}
+.say{padding:4px 8px;border-left:3px solid var(--rea);border-radius:3px;background:color-mix(in srgb,var(--rea) 12%,var(--card));white-space:pre-wrap}
+.ctx{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--code)}.ctx i{display:block;min-width:2px}
+.k-sys{background:#8e7cc3}.k-tools{background:#d9822b}.k-msgs{background:#5b8def}.key{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 8px}.key:first-child{margin-left:0}
+/* turn = one trip around the agent loop: Sent / Received / Local */
+.turn{background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-bottom:10px;overflow:hidden}
+.thd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 10px;background:var(--code);border-bottom:1px solid var(--bd)}
+.thd .tn{font-weight:700;font-size:13px}.thd .sub{flex:1 1 0;min-width:0}.turn.run .thd .sub{font-style:italic}
+.row{display:grid;grid-template-columns:112px minmax(0,1fr);border-bottom:1px solid var(--bd)}.row:last-child{border-bottom:0}
+.lab{padding:7px 8px;border-left:4px solid var(--c);color:var(--c);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;display:flex;flex-direction:column;gap:1px;position:relative}
+.lab small{text-transform:none;letter-spacing:0;font-weight:400;color:var(--mut);font-size:11px}.lab .q{position:absolute;right:6px;top:6px}
+.row>.body{padding:7px 10px;display:flex;flex-direction:column;gap:5px;min-width:0;font-size:13px}
+.r-send{--c:#5b8def}.r-recv{--c:#2f9bb3}.r-local{--c:#d9822b}
+.item>summary{display:flex;gap:6px;align-items:baseline;cursor:pointer;list-style:none;min-width:0}.item>summary::-webkit-details-marker{display:none}
+.item>summary::before{content:"▸";color:var(--mut);font-size:10px}.item[open]>summary::before{content:"▾"}
+.pv{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item>summary .sz{color:var(--mut);font-size:11.5px;white-space:nowrap}
+.who{font:11px ui-monospace,Menlo,monospace;padding:1px 5px;border-radius:4px;border:1px solid var(--bd);background:var(--code);white-space:nowrap}
+.same{color:var(--mut)}.tag{font-size:10.5px;font-weight:700;letter-spacing:.04em}.tag.new{color:var(--fin)}.tag.chg{color:var(--rea)}
+.call{font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--code);border-radius:4px;padding:4px 6px;white-space:pre-wrap;word-break:break-word}.call b{color:#d9822b}
+.trun{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:baseline}.trun>.mono{font:12px ui-monospace,Menlo,monospace;color:#d9822b;white-space:nowrap}
+.trun.run .out{font-style:italic;color:var(--mut)}.trun.err>.mono,.trun.err .out{color:var(--err)}.out{min-width:0;overflow-wrap:anywhere}
+.mem{color:#7a5bc0}.fin{color:var(--fin);font-weight:600}.bad{color:var(--err)}.todo{font-size:12.5px;padding-left:4px}
+@media(prefers-color-scheme:dark){.mem{color:#a98ce8}}
+.q{margin-left:6px;width:18px;height:18px;padding:0;border-radius:50%;font-size:11px;line-height:16px;color:var(--mut);flex:none}
+.ex{margin-top:6px;padding:6px 8px;border-radius:4px;background:var(--code);font-size:12px;font-weight:400;color:var(--fg);text-transform:none;letter-spacing:0}
+.hl{outline:2px solid #5b8def;outline-offset:-2px}
+#guide{display:none;padding:10px 12px;border-bottom:1px solid var(--bd);background:color-mix(in srgb,#5b8def 10%,var(--card))}.guiding #guide{display:block}
+#guide .gt{font-weight:600;margin-bottom:4px}#guide .gn{margin-top:4px;color:var(--mut)}#guide .gb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#home{flex-direction:column;gap:12px}#home .sub button{margin-left:4px}
+.sub{color:var(--mut);font-size:12px}
 #bar{padding:8px 12px;border-top:1px solid var(--bd);display:flex;justify-content:center}
 @media(max-width:800px){#cols{grid-template-columns:1fr;overflow:auto}.col{min-height:60vh}}
 </style></head><body>
-<header><b>ReAct vs Deep Agent</b>
+<header><button id="new" title="New conversation">+ New</button><b>ReAct vs Deep Agent</b>
+ <button id="help" title="Guided tour of every frame type">? Guide</button>
  <span>Traces:</span><select id="traces"><option value="">(saved runs)</option></select>
  <button id="dl">Download</button><label class="up">Upload trace<input id="up" type="file" accept=".json" hidden></label></header>
-<div id="home"><input id="in0" type="text" placeholder="Ask something and press Enter..." autofocus></div>
-<div id="view"><div id="msg"></div><div id="cols"></div>
+<div id="home"><input id="in0" type="text" placeholder="Ask something and press Enter..." autofocus>
+ <div class="sub">New here?<button id="help0">Take the guided tour</button></div></div>
+<div id="view"><div id="msg"></div><div id="guide"></div><div id="cols"></div>
  <div id="bar"><input id="in1" type="text" placeholder="New message (Enter)..."></div></div>
+<script src="guide.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const AGENTS=[["react","ReAct agent"],["deep","Deep agent"]];
@@ -41,73 +71,186 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 const pretty=v=>typeof v==="string"?v:JSON.stringify(v,null,2);
 const pre=v=>el("pre",null,pretty(v));
 function details(label,body){const d=el("details");d.append(el("summary",null,label),body);return d}
-// long values collapse into <details>, short ones show inline
-function maybeFold(label,v){const s=pretty(v);return s.length>300?details(label+" ("+s.length+" chars)",pre(s)):pre(s)}
 
 function reset(message){
   document.body.classList.add("split");$("msg").textContent=message;
   const c=$("cols");c.textContent="";cols={};t0=0;
   for(const [k,name] of AGENTS){
     const col=el("div","col"),ch=el("div","ch"),tl=el("div","tl"),st=el("div","stats");
-    ch.append(el("h2",null,name),st);col.append(ch,tl);c.append(col);cols[k]={tl,st};setStats(k,null);
+    ch.append(el("h2",null,name),st);col.append(ch,tl);c.append(col);
+    cols[k]={key:k,ch,tl,st,turns:[],cur:null,byId:new Map(),tools:new Map(),legacy:[],prevKeys:null,prevSys:null,prevTools:null,toolDefs:null,info:{},done:null};
+    setStats(k,null);
   }
 }
 function setStats(k,d){
-  const st=cols[k].st;st.textContent="";
+  const c=cols[k];if(d!==undefined)c.done=d;d=c.done;const st=c.st,i=c.info;st.textContent="";
   const f=(l,v)=>{const s=el("span",null,l+" ");s.append(el("b",null,v));st.append(s)};
-  f("duration",d?(d.durationMs/1000).toFixed(1)+"s":"...");f("LLM calls",d?d.llmCalls:"...");
-  f("tool calls",d?d.toolCalls:"...");f("tokens",d?(typeof d.tokens==="object"?JSON.stringify(d.tokens):d.tokens):"...");
+  f("duration",d?(d.durationMs/1000).toFixed(1)+"s":"...");f("turns",c.turns.length||"...");
+  f("tool calls",d?d.toolCalls:"...");
+  if(d&&typeof d.tokens==="object")f("tokens",d.tokens.input+" in / "+d.tokens.output+" out");else f("tokens",d?d.tokens:"...");
+  if(i.tools!=null)f("tools available",i.tools);if(i.sys!=null)f("system prompt",kc(i.sys));
 }
-function render(ev){
-  const c=cols[ev.agent];if(!c)return;
-  if(!t0)t0=ev.ts;
-  if(ev.type==="done"){setStats(ev.agent,ev.data);return}
-  const d=ev.data||{},card=el("div","card t-"+ev.type);
-  const meta=`#${ev.seq} +${ev.ts-t0}ms`;
-  const head=(label,extra)=>{const h=el("div","h");h.append(el("span","ty",label));if(extra)h.append(el("span","sub",extra));h.append(el("span","tm",meta));return h};
-  switch(ev.type){
-    case"system_prompt":{const dt=el("details"),s=el("summary");s.append(...head("system_prompt",(d.text||"").length+" chars").childNodes);dt.append(s,pre(d.text||""));card.append(dt);break}
-    case"llm_start":{const m=d.messages||[],dt=el("details"),s=el("summary");
-      s.append(...head("llm_start",m.length+" msgs | tools: "+((d.tools||[]).join(", ")||"none")).childNodes);dt.append(s);
-      for(const x of m)dt.append(details(x.role+" ("+pretty(x.content).length+" chars)",pre(x.content)));
-      card.append(dt);break}
-    case"llm_end":{const tc=d.tool_calls||[];card.append(head("llm_end",tc.length?"-> "+tc.map(t=>t.name).join(", "):"no tool calls"));
-      if(d.content)card.append(maybeFold("content",d.content));if(tc.length)card.append(maybeFold("tool_calls",tc));
-      if(d.usage)card.append(el("div","sub","usage "+JSON.stringify(d.usage)));break}
-    case"reasoning":card.append(head("reasoning"),el("div",null,d.text||""));break;
-    case"tool_start":card.append(head("tool_start",d.name),maybeFold("input",d.input));break;
-    case"tool_end":card.append(head("tool_end",d.name),maybeFold("output",d.output));break;
-    case"state":{card.append(head("state"));
-      for(const t of d.todos||[]){const s=t.status||(t.done?"completed":"pending");
-        card.append(el("div","todo",(s==="completed"?"[x] ":s==="in_progress"?"[~] ":"[ ] ")+(t.content||t.text||t.title||pretty(t))))}
-      if(d.files){const f=Array.isArray(d.files)?d.files:Object.keys(d.files);card.append(el("div","sub","files: "+(f.join(", ")||"none")))}break}
-    case"final":card.append(head("final"),el("div","body",d.content||""));break;
-    case"error":card.append(head("error"),el("div",null,d.message||pretty(d)));break;
-    default:card.append(head(ev.type),pre(d));
+// chars -> rough token estimate (chars/4); usage.input_tokens is the real total
+const kc=n=>(n>=1000?(n/1000).toFixed(1)+"k":n)+" chars (≈"+Math.round(n/4)+" tok)";
+const textOf=v=>typeof v==="string"?v:Array.isArray(v)?v.filter(b=>b&&b.type==="text").map(b=>b.text).join(""):"";
+const msgChars=x=>pretty(x.content).length+(x.tool_calls?JSON.stringify(x.tool_calls).length:0);
+const msgKey=x=>x.role+"|"+JSON.stringify(x.content)+"|"+JSON.stringify(x.tool_calls||null);
+const callStr=t=>t.name+"("+JSON.stringify(t.args??{})+")";
+const toolName=t=>t?.name??t?.function?.name??"?";
+
+// "?" button: toggles the explanation for `key` (FRAMES in guide.js) inside `target`
+function qbtn(key,target){const q=el("button","q","?");q.title="What is this?";
+  q.onclick=e=>{e.preventDefault();e.stopPropagation();const x=target.querySelector(":scope>.ex");if(x)x.remove();else target.append(el("div","ex",explain(key)))};return q}
+// one expandable line: [tag] chip preview  size  -> full content
+function item(chip,preview,full,{tag,tagCls,size}={}){
+  const d=el("details","item"),s=el("summary");
+  if(tag)s.append(el("span","tag "+(tagCls||""),tag));
+  s.append(el("span","who",chip),el("span","pv",preview));if(size!=null)s.append(el("span","sz",size));
+  d.append(s,pre(full));return d;
+}
+function msgItem(x,opt){
+  const chip=x.role==="tool"&&x.name?"tool · "+x.name:x.role;
+  let pv=textOf(x.content)||(typeof x.content==="string"?"":pretty(x.content));
+  if(x.tool_calls?.length)pv=(pv?pv+" ":"")+"→ "+x.tool_calls.map(callStr).join(", ");
+  return item(chip,pv.replace(/\s+/g," "),x.tool_calls?{content:x.content,tool_calls:x.tool_calls}:x.content,{...opt,size:msgChars(x)+" ch"});
+}
+function toolsItem(c,names,chars,opt){
+  const defs=(c.toolDefs||[]).filter(d=>names.includes(toolName(d)));
+  return item("tools ×"+names.length,names.join(", "),defs.length?defs:names,{...opt,size:chars!=null?chars+" ch":null});
+}
+function row(T,cls,label,small,key){
+  const r=el("div","row "+cls),lab=el("div","lab"),b=el("div","body");
+  lab.append(el("span",null,label),el("small",null,small),qbtn(key,b));r.append(lab,b);T.el.append(r);return {r,b};
+}
+function newTurn(c,ev){
+  const n=c.turns.length+1,T={n,ts:ev.ts,el:el("div","turn run"),toolCount:0,shown:""};
+  const hd=el("div","thd");T.meta=el("span","sub","waiting for the model…");
+  hd.append(el("span","tn","Turn "+n),T.meta,el("span","tm","+"+(ev.ts-t0)+"ms"),qbtn("turn",hd));T.el.append(hd);
+  T.sent=row(T,"r-send","↑ Sent","to LLM server","sent");
+  T.recv=row(T,"r-recv","↓ Received","from LLM server","received");
+  T.local=row(T,"r-local","⚙ Local","harness, no network","local");
+  T.recv.b.append(el("div","same","waiting for the reply…"));
+  c.turns.push(T);c.cur=T;if(ev.data?.id)c.byId.set(ev.data.id,T);
+  const near=c.tl.scrollHeight-c.tl.scrollTop-c.tl.clientHeight<80;c.tl.append(T.el);if(near)c.tl.scrollTop=c.tl.scrollHeight;
+  return T;
+}
+// ↑ Sent: full context on turn 1; afterwards only what changed, the rest folded under "same as turn N-1"
+function fillSent(c,T,d){
+  const m=d.messages||[],sys=m.filter(x=>x.role==="system"),conv=m.filter(x=>x.role!=="system");
+  const sysText=sys.map(x=>textOf(x.content)||pretty(x.content)).join("\n\n"),names=d.tools||[];
+  const sc=sysText.length,mc=conv.reduce((a,x)=>a+msgChars(x),0);
+  const tc=d.toolChars?Object.values(d.toolChars).reduce((a,b)=>a+b,0):null;
+  const keys=conv.map(msgKey),prev=c.prevKeys;let same=0;
+  if(prev)while(same<prev.length&&same<keys.length&&prev[same]===keys[same])same++;
+  const b=T.sent.b,bar=el("div","ctx"),leg=el("div","sub");
+  for(const [cls,n] of [["k-sys",sc],["k-tools",tc||0],["k-msgs",mc]]){const i=el("i",cls);i.style.flex=String(n);bar.append(i)}
+  const part=(cls,txt)=>leg.append(el("span","key "+cls),document.createTextNode(txt));
+  part("k-sys","system "+kc(sc));part("k-tools","tools "+(tc==null?"?":kc(tc)));part("k-msgs","messages "+kc(mc));
+  b.append(bar,leg);
+  const sysI=o=>item("system",sysText.split("\n")[0],sysText,{...o,size:sc+" ch"});
+  if(!prev){
+    b.append(sysI(),toolsItem(c,names,tc));for(const x of conv)b.append(msgItem(x));
+  }else{
+    const sysChg=sysText!==c.prevSys,toolsChg=names.join()!==c.prevTools,rewritten=same<prev.length;
+    const kept=[];if(!sysChg)kept.push("system prompt");if(!toolsChg)kept.push(names.length+" tool schemas");if(same)kept.push(same+" earlier message"+(same>1?"s":""));
+    if(kept.length){const d2=el("details","item"),s2=el("summary");s2.append(el("span","pv same","Same as turn "+(T.n-1)+": "+kept.join(", ")));d2.append(s2);
+      const inner=el("div",null);inner.style.cssText="display:flex;flex-direction:column;gap:4px;margin:4px 0 0 14px";
+      if(!sysChg)inner.append(sysI());if(!toolsChg)inner.append(toolsItem(c,names,tc));conv.slice(0,same).forEach(x=>inner.append(msgItem(x)));
+      d2.append(inner);b.append(d2)}
+    if(sysChg)b.append(sysI({tag:"CHANGED",tagCls:"chg"}));
+    if(toolsChg)b.append(toolsItem(c,names,tc,{tag:"CHANGED",tagCls:"chg"}));
+    if(rewritten)b.append(el("div","bad","Earlier messages were rewritten (kept "+same+" of "+prev.length+")"));
+    for(const x of conv.slice(same))b.append(msgItem(x,{tag:"NEW",tagCls:"new"}));
+    const P=c.turns[T.n-2];
+    if(P&&P.toolCount)P.local.b.append(el("div","mem","↺ Reply and tool results kept in memory: "+(conv.length-same)+" new messages sent in turn "+T.n));
   }
-  const near=c.tl.scrollHeight-c.tl.scrollTop-c.tl.clientHeight<80;
-  c.tl.append(card);if(near)c.tl.scrollTop=c.tl.scrollHeight;
+  c.prevKeys=keys;c.prevSys=sysText;c.prevTools=names.join();
+  c.info.tools=names.length;c.info.sys=sc;setStats(c.key);
+}
+// ↓ Received: the reply text once, then each tool call with its arguments
+function fillRecv(c,T,d,ev){
+  const tc=d.tool_calls||[],u=d.usage||{},txt=textOf(d.content);
+  T.el.classList.remove("run");
+  T.meta.textContent="server took "+(ev.ts-T.ts)+" ms"+(u.input_tokens!=null?" · "+u.input_tokens+" tokens in / "+u.output_tokens+" out":"");
+  const b=T.recv.b;b.textContent="";T.shown=txt;T.toolCount=tc.length;
+  if(txt)b.append(el("div","say",txt));
+  if(tc.length){b.append(el("div","same",tc.length>1?tc.length+" tool calls (run in parallel):":"1 tool call:"));
+    for(const t of tc){const x=el("div","call");x.append(el("b",null,t.name),document.createTextNode("("+JSON.stringify(t.args??{},null,1).replace(/\n\s*/g," ")+")"));b.append(x)}}
+  else{b.append(el("div","same","No tool calls."));T.local.b.append(el("div",null,"No tool calls, so the loop ends here."))}
+  return T.recv.r;
+}
+function standalone(c,ev,label,body){
+  const card=el("div","card t-"+ev.type),h=el("div","h");
+  h.append(el("span","ty",label),el("span","tm",`+${ev.ts-t0}ms`),qbtn(ev.type,card));card.append(h,body);
+  c.tl.append(card);return card;
+}
+function stateBlock(d){
+  const b=el("div","stblk");b.append(el("div","same","Harness state updated:"));
+  for(const t of d.todos||[]){const s=t.status||(t.done?"completed":"pending");
+    b.append(el("div","todo",(s==="completed"?"[x] ":s==="in_progress"?"[~] ":"[ ] ")+(t.content||t.text||t.title||pretty(t))))}
+  if(d.files){const f=Array.isArray(d.files)?d.files:Object.keys(d.files);b.append(el("div","sub","files: "+(f.join(", ")||"none")))}
+  return b;
+}
+function findTool(c,d){
+  if(d.id&&c.tools.has(d.id)){const x=c.tools.get(d.id);c.tools.delete(d.id);return x}
+  const i=c.legacy.findIndex(x=>x.name===d.name);return i<0?null:c.legacy.splice(i,1)[0];
+}
+// Returns the element this event filled in (the guided tour highlights it).
+function render(ev){
+  const c=cols[ev.agent];if(!c)return null;
+  if(!t0)t0=ev.ts;
+  const d=ev.data||{},T=c.cur;
+  switch(ev.type){
+    case"system_prompt":return null;                       // shown inside ↑ Sent
+    case"tool_defs":c.toolDefs=d.tools||[];return null;     // shown inside ↑ Sent (tools item)
+    case"llm_start":{const N=newTurn(c,ev);fillSent(c,N,d);return N.sent.r}
+    case"llm_end":{const X=(d.id&&c.byId.get(d.id))||T;return X?fillRecv(c,X,d,ev):null}
+    case"reasoning":{if(!T)return null;const t=(d.text||"").replace(T.shown,"").trim();
+      if(t)T.recv.b.prepend(item("thinking",t.replace(/\s+/g," "),t));return T.recv.r}
+    case"tool_start":{if(!T)return null;const r=el("div","trun run"),out=el("div","out","running…");
+      r.append(el("span","mono",d.name),out);T.local.b.append(r);
+      const x={r,out,name:d.name,ts:ev.ts};if(d.id)c.tools.set(d.id,x);else c.legacy.push(x);return r}
+    case"tool_end":{const x=findTool(c,d);if(!x)return null;x.r.classList.remove("run");x.out.textContent="";
+      const o=String(d.output??"");x.out.append(o.length>160?item("output",o.replace(/\s+/g," "),o):el("span",null,"→ "+o),el("span","sub"," · "+(ev.ts-x.ts)+" ms"));
+      return x.r}
+    case"error":{
+      if(d.id&&c.byId.has(d.id)){const X=c.byId.get(d.id);X.el.classList.remove("run");X.meta.textContent="failed";
+        X.recv.b.textContent="";X.recv.b.append(el("div","bad",d.message));return X.recv.r}
+      if(d.id){const x=findTool(c,d);if(x){x.r.classList.remove("run");x.r.classList.add("err");x.out.textContent="✗ "+d.message;return x.r}}
+      return standalone(c,ev,"error",el("div",null,d.message||pretty(d)))}
+    case"state":{const empty=!(d.todos?.length)&&!(d.files&&Object.keys(d.files).length);
+      if(!T)return empty?null:standalone(c,ev,"state",stateBlock(d));
+      const b=stateBlock(d);T.local.b.append(b);return b}
+    case"final":{const txt=d.content||"";
+      if(T&&txt===T.shown&&!T.toolCount){const f=el("div","fin","✓ This text is returned to you as the final answer.");T.local.b.append(f);return f}
+      return standalone(c,ev,"final",el("div","body",txt))}
+    case"done":setStats(ev.agent,ev.data);return c.ch;
+    default:return standalone(c,ev,ev.type,pre(d));
+  }
 }
 function load(trace){
+  exitGuide();
   cur={runId:trace.runId,message:trace.message,model:trace.model,startedAt:trace.startedAt,events:[]};
   reset(trace.message||"");for(const e of trace.events||[]){cur.events.push(e);render(e)}
 }
+let ctl=null;
 async function run(message){
-  if(busy||!message.trim())return;busy=true;
+  if(busy||!message.trim())return;busy=true;exitGuide();
   cur={runId:null,message,startedAt:Date.now(),events:[]};reset(message);
+  const me=ctl=new AbortController();
   try{
-    const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+    const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message}),signal:me.signal});
     if(!r.ok||!r.body)throw new Error("HTTP "+r.status);
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
     for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
       let i;while((i=buf.search(/\r?\n\r?\n/))>=0){const blk=buf.slice(0,i);buf=buf.slice(i).replace(/^\r?\n\r?\n/,"");handle(blk)}}
     if(buf.trim())handle(buf);
-  }catch(e){const ev={runId:cur.runId,agent:"react",seq:-1,ts:t0||Date.now(),type:"error",data:{message:String(e)}};cur.events.push(ev);render(ev)}
+  }catch(e){if(me.signal.aborted)return;const ev={runId:cur.runId,agent:"react",seq:-1,ts:t0||Date.now(),type:"error",data:{message:String(e)}};cur.events.push(ev);render(ev)}
   busy=false;loadList();
 }
 function handle(blk){
   const data=blk.split(/\r?\n/).filter(l=>l.startsWith("data:")).map(l=>l.slice(5).replace(/^ /,"")).join("\n");
-  if(!data)return;let ev;try{ev=JSON.parse(data)}catch{return}
+  if(!data||!cur)return;let ev;try{ev=JSON.parse(data)}catch{return}
   if(!cur.runId)cur.runId=ev.runId;cur.events.push(ev);render(ev);
 }
 async function loadList(){
@@ -124,5 +267,37 @@ $("up").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)ret
   try{const t=JSON.parse(await f.text());if(!Array.isArray(t.events))throw 0;load(t)}catch{alert("Invalid trace file")}};
 for(const id of["in0","in1"])$(id).addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.isComposing){const v=e.target.value;e.target.value="";run(v)}});
+// "+ New": back to the empty prompt. A run in progress is detached (the server still finishes and saves it).
+function newChat(){ctl?.abort();ctl=null;busy=false;cur=null;exitGuide();document.body.classList.remove("split");
+  $("traces").value="";$("cols").textContent="";cols={};$("in0").focus();loadList()}
+$("new").onclick=newChat;
+
+// Guided tour: replays the invented DEMO trace (guide.js) one frame at a time, explaining each.
+let guide=null;
+function exitGuide(){guide=null;document.body.classList.remove("guiding")}
+// Tour steps are the events that visibly change a turn; system_prompt/tool_defs/tool_start/reasoning fold into them.
+const STEP_TYPES=new Set(["llm_start","llm_end","tool_end","error","state","final","done"]);
+const frameKey=e=>({llm_start:"sent",llm_end:"received",tool_end:"tool"})[e.type]??(e.type==="error"&&e.data?.id?"tool":e.type);
+function startGuide(){ctl?.abort();busy=false;const t=demoTrace();
+  cur={runId:t.runId,message:t.message,model:t.model,startedAt:t.startedAt,events:t.events};
+  const steps=t.events.map((e,i)=>STEP_TYPES.has(e.type)?i:-1).filter(i=>i>=0);
+  guide={i:-1,t,steps};document.body.classList.add("guiding");step(0)}
+function step(i){
+  const ev=guide.t.events,steps=guide.steps;i=Math.max(0,Math.min(i,steps.length-1));guide.i=i;
+  reset(guide.t.message);let last;for(let j=0;j<=steps[i];j++)last=render(ev[j]);
+  const e=ev[steps[i]],key=frameKey(e),g=$("guide"),turn=cols[e.agent].cur;g.textContent="";
+  g.append(el("div","gt",`Step ${i+1}/${steps.length} · ${e.agent==="react"?"ReAct agent":"Deep agent"}${turn&&e.type!=="done"?" · Turn "+turn.n:""} · ${frameName(key)}`),
+    el("div",null,explain(key)));
+  if(e.note)g.append(el("div","gn","→ "+e.note));
+  const b=el("div","gb"),btn=(t,f,dis)=>{const x=el("button",null,t);x.onclick=f;x.disabled=!!dis;b.append(x)};
+  btn("◀ Prev",()=>step(i-1),i===0);btn("Next ▶",()=>step(i+1),i===steps.length-1);
+  btn("Show all",()=>{reset(guide.t.message);for(const x of ev)render(x);exitGuide()});btn("Exit tour",newChat);g.append(b);
+  if(last){last.classList.add("hl");last.scrollIntoView({block:"nearest"})}
+}
+$("help").onclick=startGuide;$("help0").onclick=startGuide;
+document.addEventListener("keydown",e=>{if(!guide||e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight")step(guide.i+1);if(e.key==="ArrowLeft")step(guide.i-1);if(e.key==="Escape")newChat()});
 loadList();
+// Deep link: /#tour opens the guided tour, /#tour=12 jumps to step 12.
+{const m=location.hash.match(/^#tour(?:=(\d+))?$/);if(m){startGuide();if(m[1])step(+m[1]-1)}}
 </script></body></html>

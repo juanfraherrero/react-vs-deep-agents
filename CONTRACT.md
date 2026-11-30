@@ -4,17 +4,19 @@ POST /api/run  body {"message": string}  -> text/event-stream
 Each SSE `data:` line is one JSON TraceEvent:
 
 { "runId": string, "agent": "react" | "deep", "seq": number, "ts": number(ms epoch),
-  "type": "system_prompt" | "llm_start" | "llm_end" | "reasoning" | "tool_start" | "tool_end"
+  "type": "system_prompt" | "tool_defs" | "llm_start" | "llm_end" | "reasoning" | "tool_start" | "tool_end"
         | "state" | "final" | "error" | "done",
   "data": object }
 
 - system_prompt: { text }            the system prompt actually sent to the model
-- llm_start:     { messages: [{role, content}], tools: [names] }   full context window sent
-- llm_end:       { content, tool_calls: [{name,args}], usage }
+- tool_defs:     { tools: [schema] } tool definitions sent to the model (emitted when they change)
+- llm_start:     { id, messages: [{role, content, tool_calls?, name?}], tools: [names], toolChars: {name: chars} }   full context window sent
+- llm_end:       { id, content, tool_calls: [{name,args}], usage }
 - reasoning:     { text }            thinking blocks / text emitted before tool calls
-- tool_start:    { name, input }     tool_end: { name, output }
+                                     (derived from the llm_end just before it; the UI shows it inside that LLM card)
+- tool_start:    { id, name, input } tool_end: { id, name, output }   (id pairs start/end; parallel calls)
 - state:         { todos?, files? }  deep agent planning/virtual-FS state (deep only)
-- final:         { content }         error: { message }
+- final:         { content }         error: { message, id? }  (id set for tool and LLM errors)
 - done:          { durationMs, llmCalls, toolCalls, tokens }  (one per agent)
 Stream ends after both agents emit `done`.
 
