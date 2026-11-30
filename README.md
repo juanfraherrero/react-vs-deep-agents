@@ -35,6 +35,8 @@ One column per agent. Each column is a list of **turns**. A turn is one trip aro
 
 The header of each turn shows how long the server took and the real token counts. The column header shows the totals for the run.
 
+**Subagents** (deep agent only) appear as a dashed block under the `task` call that started them, with their own turns, because each one has its own context. The viewer knows which events belong to which subagent from metadata deepagents attaches to every run inside a subagent (`lc_agent_name`, `lc_subagent_tool_call_id`), so the grouping is exact, not guessed. The column header splits out how many turns and tokens the subagents used.
+
 ![Guided tour, step 1: the first request of the ReAct agent, with an explanation of the Sent row](docs/screenshots/guided-tour.png)
 *The **? Guide** tour walks through an invented run one step at a time and explains each row. Every row also has a **?** button with the same explanation.*
 
@@ -103,21 +105,23 @@ Seven prompts from [`EXAMPLES.md`](EXAMPLES.md), each run once through both agen
 | | | Deep | 15 | 32 | 69,367 | 585 | 75.4 s | $0.0542 | Searched 32 times (also `grep`, `glob`, `ls`), same answer |
 | 6 | Summarize every note into `/summary.md`, read it back | ReAct | 15 | 42 | 25,179 | 956 | 75.0 s | $0.0225 | Said it has no filesystem, gave the summaries in chat |
 | | | Deep | 20 | 68 | 114,883 | 1,228 | 108.6 s | $0.0908 | **Failed**: hit the 60-step limit without writing the file |
-| 7 | Use two subagents, compare in a table | ReAct | 2 | 2 | 660 | 148 | 8.5 s | $0.0011 | No subagents available, did two searches itself |
-| | | Deep | 35 | 59 | 105,031 | 3,872 | 116.0 s | $0.0933 | Started 2 subagents, longer and more detailed table |
-| | **Total** | **ReAct** | 43 | 67 | 40,849 | 1,849 | 3.0 min | **$0.038** | 7/7 answered |
-| | | **Deep** | 87 | 174 | 356,152 | 6,336 | 6.4 min | **$0.290** | 6/7 answered |
+| 7 | Use two subagents, compare in a table | ReAct | 2 | 2 | 687 | 166 | 11.0 s | $0.0011 | No subagents available, did two searches itself |
+| | | Deep | 57 (1 + 56 in subagents) | 139 | 230,200 | 2,464 | 121.2 s | $0.1819 | **Failed**: a subagent hit the 60-step limit and the run was aborted |
+| | **Total** | **ReAct** | 43 | 67 | 40,876 | 1,867 | 3.0 min | **$0.038** | 7/7 answered |
+| | | **Deep** | 109 | 254 | 481,321 | 4,928 | 6.5 min | **$0.380** | 5/7 answered |
+
+*Turns* counts LLM calls, including the ones made inside subagents. An earlier run of prompt 7 (with the previous tracer, [`results/7b-subagents-earlier-run.json`](results/7b-subagents-earlier-run.json)) did succeed: 35 LLM calls, 105,031 input tokens, $0.093. Same prompt, same model, very different outcome. Agent runs are not deterministic, so one run per prompt is a sample, not a measurement.
 
 ### What the numbers show
 
-- **The same answer costs about 8× more in the deep harness.** Prompts 1–4 got the same answer from both agents. The deep agent used 11–20× the input tokens. Over all seven prompts it cost **7.7×** more and took about twice as long. At the 2027 price the totals would be $0.076 (ReAct) and $0.58 (deep agent).
+- **The same answer costs about 10× more in the deep harness.** Prompts 1–4 got the same answer from both agents. The deep agent used 11–20× the input tokens. Over all seven prompts it cost **10×** more ($0.380 vs $0.038), took about twice as long, and answered 5 of 7 against ReAct's 7 of 7. At the 2027 price the totals would be $0.075 (ReAct) and $0.76 (deep agent).
 - **The overhead is fixed, not caused by the task.** Every deep-agent turn starts at about 3,400 input tokens; every ReAct turn starts at about 170. Open any turn in the viewer: in the deep agent's bar, the orange part (tool schemas) is most of the request.
 - **More tools meant more exploring, not better answers.** On the question with no answer (5), the deep agent made 32 tool calls against ReAct's 13, using `grep`, `glob` and `ls` on a virtual filesystem that was empty. Same conclusion, 6× the cost.
 - **Neither harness helps when the tools don't fit the task.** `search_notes` only matches keywords and can't list every note. In prompt 6 both agents kept guessing keywords (42 and 68 calls). The deep agent never used the `write_file` tool the task asked for, and ran out of steps with no answer. ReAct at least answered and said what it couldn't do.
-- **Subagents isolate context, but they aren't free.** In prompt 7 each subagent started with a smaller context (about 1,800 tokens instead of about 3,400), which is the point of subagents. But the two of them made 35 LLM calls between them, and the run used 160× ReAct's input tokens. In the viewer, subagent calls appear as extra turns in the deep agent's column.
+- **Subagents isolate context, but they aren't free, and they can run away.** In prompt 7 each subagent started with a small context of its own: a 108-character system prompt, 10 tools and only its task, about 1,750 tokens against the main agent's 3,400. That isolation is the point of subagents: the main agent never sees their history, only their final report. But nothing stopped them from looping. One subagent made 29 LLM calls searching for keywords like "e", "a" and "2", hit the 60-step limit it inherits from the main run, and the whole run was aborted with no answer. The two subagents used 226,804 of the run's 230,200 input tokens. That is 335× ReAct, which answered with 2 searches.
 
-![Subagent run: the deep agent starts two task calls; its next turn is the subagent's own small context](docs/screenshots/subagents.png)
-*Result 7. Turn 1 on the right asks for two `task` calls (subagents). "Turn 2" is really the first call of a subagent: a different system prompt, 10 tools instead of 12 and only its own task as the message. The viewer can't yet tell subagent calls apart from the main agent's, so it marks them as "CHANGED" and "history rewritten".*
+![Subagent run: the deep agent starts two task calls; each subagent's turns are shown inside its task call](docs/screenshots/subagents.png)
+*Result 7. On the right, the main agent's only turn asks for two `task` calls. Under the first one is that subagent's own loop (dashed block): 29 turns, 117,560 input tokens, its own system prompt and 10 tools. Its `task` call failed because the subagent hit the step limit. On the left, ReAct answers the same question with two searches.*
 - **The deep agent never planned.** It has `write_todos` and a system prompt telling it to plan, but it didn't write a todo list in any run. The harness offers the behavior; whether the model uses it depends on how the model was trained (see above).
 
 ### Takeaway
@@ -135,4 +139,4 @@ A heavier harness gives the model more abilities (planning, files, subagents, co
 | `public/guide.js` | Explanations for the "?" buttons and the invented trace used by **? Guide** |
 | `CONTRACT.md` | Event format shared by the server and the viewer |
 | `EXAMPLES.md` | Prompts for comparing the agents |
-| `results/` | The seven traces behind the results table |
+| `results/` | The traces behind the results table (plus an earlier run of prompt 7, recorded before subagent tagging) |
